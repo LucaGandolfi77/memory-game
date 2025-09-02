@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Memory Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 15px;
+        }
+
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .player {
+            text-align: center;
+            flex: 1;
+            padding: 0 10px;
+        }
+
+        .player.active {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+            border-radius: 10px;
+            transform: scale(1.05);
+            transition: all 0.3s ease;
+        }
+
+        .player-name {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .player-score {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .player.active .player-score {
+            color: white;
+        }
+
+        .game-board {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: repeat(10, 1fr);
+            gap: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 10px;
+            margin-bottom: 15px;
+            max-height: 70vh;
+        }
+
+        .card {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a52);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            min-height: 35px;
+            border: 2px solid transparent;
+        }
+
+        .card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .card.flipped {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            transform: rotateY(180deg);
+        }
+
+        .card.matched {
+            background: linear-gradient(45deg, #FFC107, #FF9800);
+            transform: scale(0.9);
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .card.selected {
+            border: 2px solid #FFD700;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #FF6B6B, #ee5a52);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            padding: 12px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .game-over {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .game-over-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            max-width: 90%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .game-over h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 24px;
+        }
+
+        .game-over p {
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+
+        .winner {
+            color: #4CAF50;
+            font-weight: bold;
+            font-size: 20px;
+        }
+
+        /* Responsive design per schermi più piccoli */
+        @media (max-width: 375px) {
+            .card {
+                font-size: 14px;
+                min-height: 30px;
+            }
+            
+            .title {
+                font-size: 20px;
+            }
+            
+            .game-board {
+                gap: 2px;
+                padding: 8px;
+            }
+        }
+
+        /* Effetto di flip animato */
+        .card {
+            perspective: 1000px;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+
+        .card.flipping .card-inner {
+            transform: rotateY(180deg);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="title">🧠 Memory Game</div>
+        </div>
+        
+        <div class="score-board">
+            <div class="player active" id="player1">
+                <div class="player-name">Giocatore 1</div>
+                <div class="player-score" id="score1">0</div>
+            </div>
+            <div class="player" id="player2">
+                <div class="player-name">Giocatore 2</div>
+                <div class="player-score" id="score2">0</div>
+            </div>
+        </div>
+
+        <div class="game-board" id="gameBoard"></div>
+
+        <div class="controls">
+            <button class="btn" onclick="newGame()">🔄 Nuova Partita</button>
+        </div>
+    </div>
+
+    <div class="game-over" id="gameOver">
+        <div class="game-over-content">
+            <h2>🎉 Partita Terminata!</h2>
+            <p id="winnerText"></p>
+            <button class="btn" onclick="newGame()">Gioca Ancora</button>
+        </div>
+    </div>
+
+    <script>
+        // Variabili del gioco
+        let currentPlayer = 1;
+        let player1Score = 0;
+        let player2Score = 0;
+        let flippedCards = [];
+        let isProcessing = false;
+        let gameBoard = [];
+        let matchedPairs = 0;
+        const totalPairs = 25; // 5x10 = 50 carte, 25 coppie
+
+        // Simboli per le carte (25 simboli diversi)
+        const symbols = [
+            '🍎', '🍌', '🍇', '🍓', '🍑',
+            '🍊', '🥝', '🍍', '🥭', '🍉',
+            '🐶', '🐱', '🐭', '🐹', '🐰',
+            '🦊', '🐻', '🐼', '🐨', '🐯',
+            '⭐', '🌙', '☀️', '⚡', '❤️'
+        ];
+
+        // Inizializza il gioco
+        function initGame() {
+            currentPlayer = 1;
+            player1Score = 0;
+            player2Score = 0;
+            flippedCards = [];
+            isProcessing = false;
+            matchedPairs = 0;
+            
+            updateUI();
+            createBoard();
+        }
+
+        // Crea il tabellone di gioco
+        function createBoard() {
+            const board = document.getElementById('gameBoard');
+            board.innerHTML = '';
+            gameBoard = [];
+
+            // Crea un array con coppie di simboli
+            let cardSymbols = [];
+            for (let i = 0; i < totalPairs; i++) {
+                cardSymbols.push(symbols[i], symbols[i]);
+            }
+
+            // Mescola le carte
+            cardSymbols = shuffleArray(cardSymbols);
+
+            // Crea le carte
+            for (let i = 0; i < 50; i++) {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.dataset.id = i;
+                card.dataset.symbol = cardSymbols[i];
+                card.addEventListener('click', () => flipCard(i));
+                board.appendChild(card);
+                gameBoard.push({
+                    id: i,
+                    symbol: cardSymbols[i],
+                    isFlipped: false,
+                    isMatched: false
+                });
+            }
+        }
+
+        // Mescola un array
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        // Gira una carta
+        function flipCard(cardId) {
+            if (isProcessing) return;
+            
+            const card = gameBoard[cardId];
+            const cardElement = document.querySelectorAll('.card')[cardId];
+            
+            if (card.isFlipped || card.isMatched) return;
+            if (flippedCards.length >= 2) return;
+
+            // Gira la carta
+            card.isFlipped = true;
+            cardElement.classList.add('flipped', 'selected');
+            cardElement.textContent = card.symbol;
+            flippedCards.push(cardId);
+
+            // Controlla se sono state girate due carte
+            if (flippedCards.length === 2) {
+                isProcessing = true;
+                setTimeout(checkMatch, 1000);
+            }
+        }
+
+        // Controlla se le due carte girate sono uguali
+        function checkMatch() {
+            const [card1Id, card2Id] = flippedCards;
+            const card1 = gameBoard[card1Id];
+            const card2 = gameBoard[card2Id];
+            const card1Element = document.querySelectorAll('.card')[card1Id];
+            const card2Element = document.querySelectorAll('.card')[card2Id];
+
+            if (card1.symbol === card2.symbol) {
+                // Match trovato!
+                card1.isMatched = true;
+                card2.isMatched = true;
+                card1Element.classList.add('matched');
+                card2Element.classList.add('matched');
+                card1Element.classList.remove('selected');
+                card2Element.classList.remove('selected');
+                
+                // Aumenta il punteggio del giocatore corrente
+                if (currentPlayer === 1) {
+                    player1Score++;
+                } else {
+                    player2Score++;
+                }
+                
+                matchedPairs++;
+                
+                // Il giocatore continua a giocare quando fa match
+                
+            } else {
+                // Nessun match - gira le carte
+                card1.isFlipped = false;
+                card2.isFlipped = false;
+                card1Element.classList.remove('flipped', 'selected');
+                card2Element.classList.remove('flipped', 'selected');
+                card1Element.textContent = '';
+                card2Element.textContent = '';
+                
+                // Cambia giocatore
+                currentPlayer = currentPlayer === 1 ? 2 : 1;
+            }
+
+            flippedCards = [];
+            isProcessing = false;
+            updateUI();
+
+            // Controlla se il gioco è finito
+            if (matchedPairs === totalPairs) {
+                setTimeout(endGame, 500);
+            }
+        }
+
+        // Aggiorna l'interfaccia
+        function updateUI() {
+            document.getElementById('score1').textContent = player1Score;
+            document.getElementById('score2').textContent = player2Score;
+            
+            document.getElementById('player1').classList.toggle('active', currentPlayer === 1);
+            document.getElementById('player2').classList.toggle('active', currentPlayer === 2);
+        }
+
+        // Termina il gioco
+        function endGame() {
+            const gameOverDiv = document.getElementById('gameOver');
+            const winnerText = document.getElementById('winnerText');
+            
+            let winner;
+            if (player1Score > player2Score) {
+                winner = `🏆 <span class="winner">Giocatore 1 Vince!</span><br>Punteggio: ${player1Score} - ${player2Score}`;
+            } else if (player2Score > player1Score) {
+                winner = `🏆 <span class="winner">Giocatore 2 Vince!</span><br>Punteggio: ${player1Score} - ${player2Score}`;
+            } else {
+                winner = `🤝 <span class="winner">Pareggio!</span><br>Punteggio: ${player1Score} - ${player2Score}`;
+            }
+            
+            winnerText.innerHTML = winner;
+            gameOverDiv.style.display = 'flex';
+        }
+
+        // Nuova partita
+        function newGame() {
+            document.getElementById('gameOver').style.display = 'none';
+            initGame();
+        }
+
+        // Previeni il zoom su iOS
+        document.addEventListener('touchstart', function(e) {
+            if (e.touches.length > 1) {
+                e.preventDefault();
+            }
+        });
+
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function(e) {
+            const now = (new Date()).getTime();
+            if (now - lastTouchEnd <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEnd = now;
+        });
+
+        // Inizia il gioco quando la pagina è caricata
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
